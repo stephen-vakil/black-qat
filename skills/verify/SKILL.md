@@ -16,11 +16,12 @@ Run the hidden suite and report. **Never read, search, or summarize the suite st
 
 ## Steps
 
-1. Run `bq-run` (add `--target <path>` if the caller named a checkout other than CHECKOUT). First check `command -v bq-run`; then run exactly ONE of `bq-run` or `${CLAUDE_PLUGIN_ROOT}/bin/bq-run`, once. Never chain them with `||` (exit 1 means test failures, not "not found"). It prints one line of totals and exits 0 (all pass), 1 (failures), 2 (error) or 3 (no failures, but some scenarios skipped because required environment is missing). Skips are listed after `;` as `K skipped: <IDs> (<reason>)`.
-2. Exit 0: return the totals line.
-3. Exit 2: return the error line unchanged.
-4. Exit 3: return the **Run summary** and **Couldn't run** sections from step 6. Do not triage skips. Not green.
-5. Exit 1: dispatch with the Agent tool, `subagent_type: black-qat:black-qat-tester`, prompt:
+1. Read `mode` from `<PROJECT_ROOT>/black-qat.config.json` with a Bash `cat` (the config is not the store); `autonomous` means never stop the caller for spec ambiguities.
+2. Run `bq-run` (add `--target <path>` if the caller named a checkout other than CHECKOUT). First check `command -v bq-run`; then run exactly ONE of `bq-run` or `${CLAUDE_PLUGIN_ROOT}/bin/bq-run`, once. Never chain them with `||` (exit 1 means test failures, not "not found"). It prints one line of totals and exits 0 (all pass), 1 (failures), 2 (error) or 3 (no failures, but some scenarios skipped because required environment is missing). Skips are listed after `;` as `K skipped: <IDs> (<reason>)`.
+3. Exit 0: return the totals line.
+4. Exit 2: return the error line unchanged.
+5. Exit 3: return the **Run summary** and **Couldn't run** sections from step 8. Do not triage skips. Not green.
+6. Exit 1: dispatch with the Agent tool, `subagent_type: black-qat:black-qat-tester`, prompt:
 
 ```
 MODE: triage
@@ -29,14 +30,17 @@ STORE: <STORE>
 SPEC: <SPEC>
 FAILING: <failing IDs from the totals line, never the skipped ones>
 TARGET: <the --target path if one was given, else CHECKOUT>
+AUTONOMOUS: true   <only when mode is "autonomous"; omit otherwise>
 ```
 
    The tester returns `TRIAGE_DONE` and items headed `<ID> — <class>` with an indented body. If it returns `BLOCKED:` or anything malformed, return the run summary plus that line verbatim.
-6. Return these labeled sections (omit empty ones after the first):
+7. If triage retired any scenarios (`spec ambiguity (retired, ...)`), run `bq-run` once more (same rules as step 2) and use those totals as the Run summary.
+8. Return these labeled sections (omit empty ones after the first):
    - **Run summary (for the caller)**: the totals line as printed, including IDs.
    - **Couldn't run — for the human**: each skip reason with its count (e.g. "3 scenarios need ANTHROPIC_API_KEY"). These were not checked at all; supply what's missing and verify again.
    - **Implementation bugs — forward these to the implementer**: each body only, IDs stripped, no test details.
-   - **Spec ambiguities — for the human**: each explanation.
+   - **Spec ambiguities — for the human**: each explanation (non-autonomous mode).
+   - **Spec ambiguities retired — for the human (not blocking)**: each explanation of a retired scenario (autonomous mode). Never stop the caller for these.
    - **Test defects fixed**: a brief note, no IDs.
 
    Only the Implementation bugs section is for implementers; never forward the other sections to them.

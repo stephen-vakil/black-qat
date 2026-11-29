@@ -17,8 +17,9 @@ Derive or revise the contract spec. **Never read, search, or summarize the suite
 ## Steps
 
 0. If `<PROJECT_ROOT>/black-qat.config.json` does not exist, create it as `{"project": "<basename of PROJECT_ROOT>"}`. This pins the suite's name so a renamed folder or a fresh clone still finds the same suite.
-1. If the input is a conversation (not files), write it to `<PROJECT_ROOT>/docs/black-qat/inputs/<YYYY-MM-DD>-conversation.md` (create the directory) and use that path as the input.
-2. Dispatch with the Agent tool, `subagent_type: black-qat:black-qat-tester`, prompt:
+1. Read `acceptDefaults` from `<PROJECT_ROOT>/black-qat.config.json` with a Bash `cat` (the config is not the store). Absent or not `true` means off.
+2. If the input is a conversation (not files), write it to `<PROJECT_ROOT>/docs/black-qat/inputs/<YYYY-MM-DD>-conversation.md` (create the directory) and use that path as the input.
+3. Dispatch with the Agent tool, `subagent_type: black-qat:black-qat-tester`, prompt:
 
 ```
 MODE: spec
@@ -27,5 +28,6 @@ STORE: <STORE>
 SPEC: <SPEC>
 INPUTS: <input file path(s), one per line>
 REVISION NOTES: <decisions on proposed/inferred items, corrections; omit if none>
+ACCEPT_DEFAULTS: true   <only when acceptDefaults is true; omit otherwise>
 ```
-3. Return the tester's result verbatim: `SPEC_READY` first, then the spec path, then the `Needs decision:` list. If the tester returns `BLOCKED: ...`, return that line. If step 0 created the config, add: `Created black-qat.config.json (project: <name>). Commit it.`
+4. Return the tester's result verbatim: `SPEC_READY` first, then the spec path, then the optional `Defaults applied:` block, then the `Needs decision:` list. If the tester returns `BLOCKED: ...`, return that line. If step 0 created the config, add: `Created black-qat.config.json (project: <name>). Commit it.`
