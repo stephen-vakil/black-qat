@@ -22,6 +22,8 @@ GOOD = [
     "TESTS_BLOCKED\nthe spec's How to run section doesn't say how to start the server",
     "SPEC_READY\n/r/docs/black-qat/spec.md\nNeeds decision: none",
     "SPEC_READY\n/r/docs/black-qat/spec.md\nNeeds decision:\n- [proposed] errors return JSON {error}\n- [inferred] names are case-insensitive",
+    "SPEC_READY\n/r/docs/black-qat/spec.md\nDefaults applied:\n- unknown id returns 404 (stated 404 means not found)\nNeeds decision: none",
+    "SPEC_READY\n/r/docs/black-qat/spec.md\nDefaults applied:\n- port 8080\n- key is `items`\nNeeds decision:\n- [proposed] duplicate titles are rejected",
     "SCENARIOS_READY\n24 scenarios\nReview with /black-qat:open\nNew ambiguities: none",
     "SCENARIOS_READY\n1 scenario\nReview with /black-qat:open\nNew ambiguities: none",
     "SCENARIOS_READY\n24 scenarios\nReview with /black-qat:open\nNew ambiguities:\n- the spec doesn't say what an empty title returns",
@@ -38,6 +40,9 @@ GOOD = [
      "BQ-007 — spec ambiguity\n"
      "  The spec doesn't say whether duplicate titles are allowed.\n"
      "BQ-009 — test defect (fixed, logged in CHANGELOG.md)"),
+    ("TRIAGE_DONE\n"
+     "BQ-007 — spec ambiguity (retired, logged in CHANGELOG.md)\n"
+     "  The spec doesn't say whether duplicate titles are allowed."),
 ]
 
 BAD = [
@@ -58,6 +63,12 @@ BAD = [
     ("TRIAGE_DONE\nBQ-003 — implementation bug\nObserved: 201", "unindented body"),
     ("TRIAGE_DONE\nSummary: 1 bug", "bad header"),
     ("TRIAGE_DONE", "no items"),
+    ("SPEC_READY\n/r/spec.md\nDefaults applied:\nNeeds decision: none", "Defaults applied with no items"),
+    ("SPEC_READY\n/r/spec.md\nDefaults applied:\n- BQ-001 is the default\nNeeds decision: none", "ID in defaults item"),
+    ("SPEC_READY\n/r/spec.md\nDefaults applied:\n- [proposed] errors are JSON\nNeeds decision: none", "proposed item inside Defaults"),
+    ("SPEC_READY\n/r/spec.md\nDefaults applied:\n- [inferred] names are case-insensitive\nNeeds decision: none", "inferred item inside Defaults"),
+    ("SPEC_READY\n/r/spec.md\nDefaults applied:\n- port 8080", "Defaults without Needs decision"),
+    ("TRIAGE_DONE\nBQ-007 — spec ambiguity (retired)\n  unclear", "unknown triage class"),
 ]
 
 
