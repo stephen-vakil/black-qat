@@ -55,4 +55,6 @@ Sandbox read-deny is user/project settings (https://code.claude.com/docs/en/sand
 
 ## Q6. Session pinned to a worktree (EnterWorktree)
 
+Observed 2026-11-29 in a Claude Code session; unverified beyond that (not probed in a scratch repo).
+
 A session pinned in a worktree via EnterWorktree refuses commands outside it. That blocks the tester, whose shell must reach the suite store, so it returns `TESTS_BLOCKED: shell unavailable (session pinned to a worktree)`. Don't enter a worktree while a black-qat agent is running.

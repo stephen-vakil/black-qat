@@ -34,7 +34,7 @@ AUTONOMOUS: true   <only when mode is "autonomous"; omit otherwise>
 ```
 
    The tester returns `TRIAGE_DONE` and items headed `<ID> — <class>` with an indented body. If it returns `BLOCKED:` or anything malformed, return the run summary plus that line verbatim.
-7. If triage retired any scenarios (`spec ambiguity (retired, ...)`), run `bq-run` once more (same rules as step 2) and use those totals as the Run summary.
+7. If triage retired any scenarios (`spec ambiguity (retired, ...)`), run `bq-run` once more (same rules as step 2) and return its new totals line as the Run summary whatever the exit code (0, 1 or 3); if it exits 2, return the error line unchanged. Do not re-dispatch triage in this step.
 8. Return these labeled sections (omit empty ones after the first):
    - **Run summary (for the caller)**: the totals line as printed, including IDs.
    - **Couldn't run — for the human**: each skip reason with its count (e.g. "3 scenarios need ANTHROPIC_API_KEY"). These were not checked at all; supply what's missing and verify again.

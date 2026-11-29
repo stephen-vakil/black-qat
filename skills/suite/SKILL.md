@@ -28,7 +28,8 @@ SPEC: <SPEC>
 AUTONOMOUS: true
 REVISION NOTES: <notes for the existing register; omit if none>
 ```
-   If it returns `BLOCKED: ...`, return that line and stop. Otherwise count its `New ambiguities:` lines (N; 0 for `none`).
+   With no revision notes and an unchanged spec the tester leaves an existing register untouched; with revision notes it always revises it.
+   If it returns `BLOCKED: ...`, return that line and stop. Otherwise count its `New ambiguities:` lines (N; 0 for `none`, which a skipped repeat run also reports).
 2. Dispatch again, same `subagent_type`, prompt:
 
 ```
@@ -39,4 +40,4 @@ SPEC: <SPEC>
 TARGET: <the checkout the caller named; else CHECKOUT if it differs from PROJECT_ROOT; else omit>
 AUTONOMOUS: true
 ```
-3. Return only the tests report (`TESTS_READY`, the counts line and any `skipped: <reason>` lines, or `TESTS_BLOCKED` and its reason), then one line: `New ambiguities: <N> (logged in GAPS.md; not a gate)`. Drop any other prose.
+3. Return only the tests report (`TESTS_READY`, the counts line and any `skipped: <reason>` lines, or `TESTS_BLOCKED` and its reason), then one line: `New ambiguities: <N> (logged in GAPS.md; not a gate)`, where N counts ambiguities new in this run. Drop any other prose.
