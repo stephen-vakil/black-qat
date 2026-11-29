@@ -52,3 +52,7 @@ Sandbox read-deny is user/project settings (https://code.claude.com/docs/en/sand
 - Subagents may instead deliver their report through a **SubagentHandback** tool call, whose `tool_input.message` is the delivered report; `last_assistant_message` then holds only closing text. black-qat checks that path in PreToolUse. Not exercised in the headless run (no handback occurred there); covered by unit tests.
 - PostToolUse `updatedToolOutput` can replace a built-in tool's output, but the Agent tool's output shape is undocumented, so black-qat bounces at the source instead of rewriting.
 - Source: https://code.claude.com/docs/en/hooks
+
+## Q6. Session pinned to a worktree (EnterWorktree)
+
+A session pinned in a worktree via EnterWorktree refuses commands outside it. That blocks the tester, whose shell must reach the suite store, so it returns `TESTS_BLOCKED: shell unavailable (session pinned to a worktree)`. Don't enter a worktree while a black-qat agent is running.
