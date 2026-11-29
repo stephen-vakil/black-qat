@@ -16,7 +16,8 @@ Write the hidden suite and run it once. **Never read, search, or summarize the s
 
 ## Steps
 
-1. Dispatch with the Agent tool, `subagent_type: black-qat:black-qat-tester`, prompt:
+1. Read `mode` from `<PROJECT_ROOT>/black-qat.config.json` with a Bash `cat` (the config is not the store). Do not enter a worktree (EnterWorktree) while a black-qat agent is running: the pinned session locks the tester out of the shell.
+2. Dispatch with the Agent tool, `subagent_type: black-qat:black-qat-tester`, prompt:
 
 ```
 MODE: tests
@@ -24,5 +25,6 @@ PROJECT_ROOT: <PROJECT_ROOT>
 STORE: <STORE>
 SPEC: <SPEC>
 TARGET: <the checkout the caller named; else CHECKOUT if it differs from PROJECT_ROOT; else omit>
+AUTONOMOUS: true   <only when mode is "autonomous"; omit otherwise>
 ```
-2. Return only the status line (`TESTS_READY`), the counts line (passed, failed, skipped) and any `skipped: <reason>` lines, or `TESTS_BLOCKED` and its reason; drop any other prose. Tests that already pass are reported, not blocking.
+3. Return only the status line (`TESTS_READY`), the counts line (passed, failed, skipped) and any `skipped: <reason>` lines, or `TESTS_BLOCKED` and its reason (e.g. `TESTS_BLOCKED: shell unavailable (session pinned to a worktree)`); drop any other prose. Tests that already pass are reported, not blocking.

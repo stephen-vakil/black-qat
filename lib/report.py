@@ -16,17 +16,19 @@ ABS_PATH = re.compile(r"(/|[A-Za-z]:\\)\S.*")
 SKIP_LINE = re.compile(r"skipped: \S.*")
 ITEM = re.compile(r"- \[(proposed|inferred)\] \S.*")
 AMBIGUITY = re.compile(r"- \S.*")
+DEFAULT_ITEM = re.compile(r"- (?!\[(proposed|inferred)\])\S.*")
 TRIAGE_HEAD = re.compile(
     r"BQ-\d+ — (implementation bug|spec ambiguity"
+    r"( \(retired, logged in CHANGELOG\.md\))?"
     r"|test defect \(fixed, logged in CHANGELOG\.md\))")
 
 SHAPES = """\
 BLOCKED: <one line>
 TESTS_BLOCKED: <one line>   (or TESTS_BLOCKED, then one reason line)
-SPEC_READY / <spec path> / Needs decision: none   (or Needs decision: then "- [proposed] ..." / "- [inferred] ..." lines)
+SPEC_READY / <spec path> / [Defaults applied: then "- <text>" lines, no IDs] / Needs decision: none   (or Needs decision: then "- [proposed] ..." / "- [inferred] ..." lines)
 SCENARIOS_READY / <N> scenarios / Review with /black-qat:open / New ambiguities: none   (or New ambiguities: then "- ..." lines, no IDs)
 TESTS_READY / <P> passed, <F> failed[, <S> skipped] / then only "skipped: <reason>" lines
-TRIAGE_DONE / then "<ID> — <class>" lines, each followed by indented body lines with no IDs"""
+TRIAGE_DONE / then "<ID> — <class>" lines (a spec ambiguity may read "spec ambiguity (retired, logged in CHANGELOG.md)"), each followed by indented body lines with no IDs"""
 
 
 def _no_ids(lines: List[str], what: str) -> Optional[str]:
@@ -63,7 +65,21 @@ def _spec(lines):
         return "SPEC_READY needs the spec path and a Needs decision line"
     if not ABS_PATH.fullmatch(lines[1]) or ID.search(lines[1]):
         return "second line must be the absolute spec path, nothing else"
-    return _list_tail(lines[2:], "Needs decision:", ITEM, "Needs decision")
+    rest = lines[2:]
+    if rest[0] == "Defaults applied:":
+        end = next((i for i, l in enumerate(rest)
+                    if l.startswith("Needs decision:")), len(rest))
+        defaults = rest[1:end]
+        if not defaults:
+            return "'Defaults applied:' needs at least one item"
+        for line in defaults:
+            if not DEFAULT_ITEM.fullmatch(line):
+                return "unexpected line in Defaults applied: only '- <text>' items, not [proposed]/[inferred]"
+        problem = _no_ids(defaults, "Defaults applied")
+        if problem:
+            return problem
+        rest = rest[end:]
+    return _list_tail(rest, "Needs decision:", ITEM, "Needs decision")
 
 
 def _scenarios(lines):

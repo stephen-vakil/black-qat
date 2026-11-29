@@ -23,12 +23,15 @@ Requirements: `python3` on PATH; macOS or Linux.
 4. Implement however you like.
 5. `/black-qat:verify` whenever you want to know where things stand. Repeat until green.
 
+**Autonomous variant** (after the spec is agreed, no further human gate): `/black-qat:spec` → agree the spec → `/black-qat:suite` → implement → `/black-qat:verify`. See Autonomous mode below.
+
 ## Commands
 
 | Command | What it does | Returns |
 |---|---|---|
 | `/black-qat:spec` | Derives or revises the visible contract spec from your inputs | `SPEC_READY`, spec path, list of items needing a decision (or `BLOCKED: ...`) |
 | `/black-qat:scenarios` | Writes the plain-English scenario register (no test code), plus a gaps list | `SCENARIOS_READY`, count, review hint, new ambiguities (or `BLOCKED: ...`) |
+| `/black-qat:suite` | Unattended spec-agreed → register → tests in one go; records `Approved: auto` | The tests report (`TESTS_READY` with counts, or `TESTS_BLOCKED`), then `New ambiguities: <N> (logged in GAPS.md; not a gate)` (or `BLOCKED: ...`) |
 | `/black-qat:tests` | Writes the hidden tests and runs them once | `TESTS_READY` with pass/fail/skip counts, or `TESTS_BLOCKED` with the reason |
 | `/black-qat:verify` | Runs the suite and reports | Totals line (`N passed, M failed: IDs`, plus `; K skipped: IDs (reason)` if any), then: implementation bugs, spec ambiguities, test defects fixed, couldn't run |
 | `/black-qat:open` | Opens the review files in your viewer (human use) | One line; prints no content |
@@ -65,7 +68,19 @@ Confirmed items become `[stated: confirmed ...]`. Anything the contract doesn't 
 { "project": "my-project", "specPath": "docs/specs/contract.md" }
 ```
 
-`project` overrides the store name (default: repo directory name). `/black-qat:spec` creates this file with the current name on first use; commit it, so a renamed folder or a fresh clone still finds the same suite. Every git worktree of a repo shares the main checkout's suite, spec and config; runs from a worktree test that worktree by default; `specPath` overrides the spec location (relative to the repo root). No other settings.
+```json
+{ "project": "my-project", "mode": "autonomous", "acceptDefaults": true }
+```
+
+`project` overrides the store name (default: repo directory name). `/black-qat:spec` creates this file with the current name on first use; commit it, so a renamed folder or a fresh clone still finds the same suite. Every git worktree of a repo shares the main checkout's suite, spec and config; runs from a worktree test that worktree by default; `specPath` overrides the spec location (relative to the repo root). `mode` and `acceptDefaults` are described below (both optional, default off). No other settings.
+
+## Autonomous mode
+
+The spec decisions stay the one human gate. After that, black-qat can run unattended:
+
+- `/black-qat:suite` writes the register and the tests with no approval step. The register is marked `Approved: auto <date>`; review it with `/black-qat:open` any time. A register change means re-running `/black-qat:suite` with revision notes.
+- `"mode": "autonomous"` in the config makes the skills pass `AUTONOMOUS: true` to the tester. Ambiguities never block: new ones are logged in `GAPS.md`, and `verify` retires a scenario that fails on a spec ambiguity (logged in `CHANGELOG.md`, reported under "Spec ambiguities retired — for the human (not blocking)") instead of stopping for you.
+- `"acceptDefaults": true` makes `/black-qat:spec` accept some `[proposed]`/`[inferred]` items itself: those that follow by direct application of a rule the inputs already state, or that are pure naming/format/port choices. Each is tagged `[stated: default — <reason>; override via revision notes]`, listed in the `Defaults applied:` block, and tested like a stated item. Anything affecting business behavior, scope or state transitions is still returned under `Needs decision:`.
 
 ## Human review
 
@@ -92,6 +107,8 @@ Read these before relying on it.
 - **Only the root session can run `verify` and `open`** (black-qat's own tester excepted), and only the root can dispatch the tester.
 - **The system under test sees test inputs.** It runs during the suite and receives the tests' inputs; if that code logs incoming requests or arguments somewhere the coding agent can read, the agent sees them. The hook cannot prevent this.
 - The hook fails open: if it errors, the call is allowed.
+- **Autonomous retirement moves a judgment.** In autonomous mode the tester, not you, decides that a failure is a spec ambiguity and retires the scenario. Review retirements and defaults in `/black-qat:open`.
+- **Don't use EnterWorktree while a black-qat agent runs.** A session pinned to a worktree refuses commands outside it, which locks the tester out (it returns `TESTS_BLOCKED: shell unavailable (session pinned to a worktree)`).
 - **Skips are trusted.** Nothing checks that a skipped scenario's reason matches required environment the spec lists; the tester is instructed to skip only then. Skips are never green.
 - **The report check is structural.** It blocks extra lines and scenario IDs in the tester's reports, not a leak phrased inside an allowed line.
 

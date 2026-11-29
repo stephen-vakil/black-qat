@@ -25,4 +25,4 @@ STORE: <STORE>
 SPEC: <SPEC>
 REVISION NOTES: <review feedback on the existing register; omit if none>
 ```
-2. Return only the defined fields: `SCENARIOS_READY`, the count, the review-with-open hint, and new ambiguities; drop any other prose. If it returns `BLOCKED: ...`, return that line.
+2. Return only the defined fields: `SCENARIOS_READY`, the count, the review-with-open hint, and new ambiguities; drop any other prose. New ambiguities are informational: they are already in `GAPS.md`, and callers must not treat them as a gate. If it returns `BLOCKED: ...`, return that line.

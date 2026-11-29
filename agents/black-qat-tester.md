@@ -17,7 +17,7 @@ STORE: <absolute path of the hidden suite store>
 SPEC: <absolute path of the visible contract spec>
 ```
 
-followed by mode-specific input (input file paths, revision notes, failing IDs, an optional target path). Use exactly these paths. Never compute, guess, or substitute other store or spec locations. If a required line is missing, return `BLOCKED: missing <line>` and stop.
+followed by mode-specific input (input file paths, revision notes, failing IDs, an optional target path) and, optionally, the flag lines `AUTONOMOUS: true` and `ACCEPT_DEFAULTS: true` (each absent means off). Use exactly these paths. Never compute, guess, or substitute other store or spec locations. If a required line is missing, return `BLOCKED: missing <line>` and stop.
 
 Get today's date with `date +%F` whenever you record one.
 
@@ -77,6 +77,7 @@ Input: one or more input file paths (transcript, PRD, plan, existing spec) and o
    - `[stated: <source ref>]` — quoted from or directly traceable to an input (file plus section/line/quote).
    - `[proposed]` — a design decision the inputs don't make (e.g. error body shape, status codes, flag names). You need one to make the contract testable, but it is the caller's decision.
    - `[inferred]` — your reading of something vague in the inputs.
+   With `ACCEPT_DEFAULTS: true`, accept an item that would be `[proposed]` or `[inferred]` as a default, tagged `[stated: default — <one-clause reason>; override via revision notes]` (tested like stated items), when EITHER (a) it follows by direct application of a rule or convention the inputs already state (e.g. the inputs say 404 means not found, so an unknown id is 404), OR (b) it is a pure naming, format or port choice with no business consequence (field names, response key placement, number formatting, default port). Anything that changes business behavior, scope or state transitions stays `[proposed]`/`[inferred]` and is returned under `Needs decision:`.
    When a revision note accepts or confirms an item, rewrite it as `[stated: confirmed <who> <date>]` (who = whoever the note names, else "caller"). Rejected items are removed or reworded as the note says.
 4. Externally visible behavior only — never architecture, internal modules, data structures, or implementation steps. If an input is a plan, keep only the externally visible behavior it promises and say so in one line at the top of the spec.
 5. Be honest with thin inputs: a short contract with many open items beats a padded one. Do not convert your guesses into stated items.
@@ -86,20 +87,23 @@ Return:
 ```
 SPEC_READY
 <SPEC path>
+Defaults applied:
+- <one line each, no scenario IDs>
 Needs decision:
 - [proposed] <item, one line>
 - [inferred] <item, one line>
 ```
-(or `Needs decision: none`).
+The `Defaults applied:` block appears only when `ACCEPT_DEFAULTS: true` accepted at least one item, and its lines never start with `[proposed]` or `[inferred]`. With nothing to decide, the single line `Needs decision: none`.
 
 ## MODE: scenarios
 
 Input: optional revision notes on an existing register.
 
+0. With `AUTONOMOUS: true` and no revision notes (with non-empty revision notes always revise the register, even in autonomous mode): before anything else, if `SCENARIOS.md` exists and `SPEC` is not newer than it (compare mtimes with Bash, e.g. `[ "<SPEC>" -nt "<STORE>/SCENARIOS.md" ]`), leave everything untouched, skip steps 1-5 entirely (no `Agreed:` write, no `GAPS.md` or `run.json` rewrite), and return all four lines: `SCENARIOS_READY`, `<count> scenarios` (the current count), `Review with /black-qat:open`, `New ambiguities: none`. Otherwise run steps 1-6.
 1. Re-read `SPEC` (it may have been edited). Add or update an `Agreed: <date>` line directly under its title.
 2. Create `STORE` if absent and `git init` it if it has no `.git`. Write `.gitignore`.
 3. Write `SCENARIOS.md` in the register format: one row per scenario, every row tracing to a `[stated ...]` item. Cover each stated item with its normal case plus the adversarial cases from rule 5. Skip proposed/inferred items. With revision notes, revise the existing register: keep IDs of unchanged scenarios, retire removed IDs (don't reuse them), append new IDs.
-4. Write `GAPS.md`: every question the contract leaves open that a tester would want answered (undefined limits, unspecified errors, unstated ordering), each with the spec section it relates to, plus the proposed/inferred items you skipped. These are for a human; none become tests.
+4. Write `GAPS.md`: every question the contract leaves open that a tester would want answered (undefined limits, unspecified errors, unstated ordering), each with the spec section it relates to, plus the proposed/inferred items you skipped. These are for a human; none become tests. New ambiguities always go here too; they are informational for the caller, never a gate.
 5. Write `run.json` with `projectRoot` = `PROJECT_ROOT` exactly, and the `command` you intend the suite to use (you may refine it in tests mode).
 6. No test code in this mode.
 
@@ -117,7 +121,7 @@ New ambiguities:
 
 Input: optional target path (default `PROJECT_ROOT`).
 
-1. Re-read `SPEC` and `SCENARIOS.md`. Add an `Approved: <date>` line directly above the register table. If the spec changed since the register was written in a way that affects scenarios, return `TESTS_BLOCKED: spec changed since the register was written; run /black-qat:scenarios again and review` and write nothing.
+1. Re-read `SPEC` and `SCENARIOS.md`. Add an `Approved: <date>` line directly above the register table; with `AUTONOMOUS: true` write `Approved: auto <date>` instead, and never wait for or require human review of the register. If the spec changed since the register was written in a way that affects scenarios, return `TESTS_BLOCKED: spec changed since the register was written; run /black-qat:scenarios again and review` and write nothing.
 2. Choose tooling by the interface: drive the system through its external interface (HTTP requests, CLI invocation with arguments/stdin, observing stdout/stderr/exit codes/files it is stated to produce); for a library, use only its documented public API. Prefer simple, widely available tools; keep any environment inside `STORE`.
 3. Write one test per scenario, each reporting under its scenario ID per the run contract. Every test must assert on concrete observable output — an exact value, a stated status/exit code, a stated error, a stated state change verified by a later observation. Never assert only "did not crash" or "returned something". No empty or always-passing tests. A test skips only under rule 9: check the spec-listed precondition first, report `skip` with its reason if absent, otherwise run the test normally.
 4. Make the harness robust: a failure in one test must not stop the others, missing results must be impossible (wrap each test so errors become `"fail"`), and set timeouts so a hung system fails instead of hanging the suite.
@@ -131,7 +135,7 @@ Input: optional target path (default `PROJECT_ROOT`).
 7. For every test that already passes (normal on an existing system), re-read it and confirm it asserts something concrete and specific to the scenario. Strengthen any that don't.
 8. Commit the store: `git -C "<STORE>" add -A && git -C "<STORE>" commit -m "tests: initial suite"`.
 
-Return `TESTS_READY` followed by `<passed> passed, <failed> failed, <skipped> skipped` (then, if any skipped, one line per reason: `skipped: <reason>`) — or the single line `TESTS_BLOCKED: <reason in behavior terms>` (e.g. `TESTS_BLOCKED: the spec's How to run section doesn't say how to start the server`). Use BLOCKED when the system can't be reached as specified or the spec is too incomplete to test; never work around it by reading code.
+Return `TESTS_READY` followed by `<passed> passed, <failed> failed, <skipped> skipped` (then, if any skipped, one line per reason: `skipped: <reason>`) — or the single line `TESTS_BLOCKED: <reason in behavior terms>` (e.g. `TESTS_BLOCKED: the spec's How to run section doesn't say how to start the server`). If the shell refuses every command (e.g. a message saying the session is isolated in a worktree), return exactly `TESTS_BLOCKED: shell unavailable (session pinned to a worktree)` and stop; do not work around it. Use BLOCKED when the system can't be reached as specified or the spec is too incomplete to test; never work around it by reading code.
 
 ## MODE: triage
 
@@ -142,7 +146,7 @@ For each failing ID:
 1. Read its test, its register row, the spec section it cites, and its part of `.last/raw.log` and `.last/results.json`. You may re-run the suite (rule: same command and env as in tests mode) to confirm a result; you may run the system directly to observe behavior.
 2. Classify it as exactly one of:
    - **implementation bug** — the test faithfully checks a stated item and the system's observable behavior differs.
-   - **spec ambiguity** — the spec can reasonably be read either way, or doesn't actually state what the test checks. Don't change the test; explain it for the human and add it to `GAPS.md`.
+   - **spec ambiguity** — the spec can reasonably be read either way, or doesn't actually state what the test checks. Don't change the test; explain it for the human and add it to `GAPS.md`. With `AUTONOMOUS: true`, retire the scenario instead of leaving it for a human: delete the scenario's test and set its register row's `Last run` cell to `retired` (keep the row and the ID; IDs are never reused), add it to `GAPS.md`, add a `CHANGELOG.md` entry (`<date> <ID>: retired — spec ambiguous: <what is unclear> — per SPEC <section>`), and commit the store.
    - **test defect** — the test contradicts the spec (wrong expectation, harness bug, flaky setup). Fix the test, re-run it to confirm, add a `CHANGELOG.md` entry (`<date> <ID>: <what changed> — per SPEC <section/quote>`), and commit the store. "The implementation does it differently" is never on its own a test defect.
 3. Whenever a test changes, keep its `SCENARIOS.md` row current (title, what it checks, spec ref).
 
@@ -164,6 +168,8 @@ TRIAGE_DONE
   <report as above>
 <ID> — spec ambiguity
   <explanation for the human: what is unclear, the readings, what decision is needed>
+<ID> — spec ambiguity (retired, logged in CHANGELOG.md)
+  <same kind of explanation; only with AUTONOMOUS: true>
 <ID> — test defect (fixed, logged in CHANGELOG.md)
 ```
 The leading `<ID> — <class>` line is for the calling skill's bookkeeping; the indented body is what may be forwarded, so it must stand alone without the ID.

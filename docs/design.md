@@ -62,12 +62,13 @@ Each scenario ends as **pass**, **fail**, or **skip**. Calling an unrunnable tes
 
 ## Commands
 
-Each returns a short status the caller can branch on. Invoking the next command is the approval: calling `scenarios` means the spec is agreed, calling `tests` means the register is approved; the artifacts record this (`Agreed:` / `Approved:` dates).
+Each returns a short status the caller can branch on. Invoking the next command is the approval: calling `scenarios` means the spec is agreed, calling `tests` means the register is approved; the artifacts record this (`Agreed:` / `Approved:` dates). The exception is `suite`, the autonomous path: it chains `scenarios` and `tests` with no review step and records `Approved: auto <date>`. The spec decisions remain the one human gate.
 
 | Command | Does | Returns |
 |---|---|---|
 | `spec` | Derives or revises the contract spec; pins the project name in `black-qat.config.json` on first use | `SPEC_READY`, path, items needing a decision |
 | `scenarios` | Writes the register and gaps list, no test code | `SCENARIOS_READY`, count, new ambiguities |
+| `suite` | Autonomous: writes the register and then the tests in one go, no approval step | the tests report, then an informational `New ambiguities: <N>` line |
 | `tests` | Writes the tests and runs them once; failures must be clean (behavior absent or wrong, never harness errors) | `TESTS_READY` with counts, or `TESTS_BLOCKED` |
 | `verify` | Runs the suite; triages failures | totals line, then implementation bugs (behavior-only), spec ambiguities, test defects fixed, couldn't run |
 | `open` | Opens the human-readable store files in the user's viewer | one line, no content |
@@ -93,4 +94,6 @@ Deliberately not handled yet:
 - Bare repositories with worktrees are not supported (the suite's recorded project root won't match).
 - A config committed only on a worktree branch is ignored; the main checkout's config wins.
 - A report bounced repeatedly is bounded only by Claude Code's own limit on consecutive stop-hook continuations.
+- Autonomous retirement of a spec-ambiguous scenario relies on the tester's judgment, not a human's.
+- Defaults accepted under `acceptDefaults` are tested like stated items.
 - A skip reason containing `(`, `)` or `,` makes the summary line harder to parse.
